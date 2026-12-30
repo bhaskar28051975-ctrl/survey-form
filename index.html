@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bhaskar Food – Marine Lines Beach Survey</title>
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --red: #dc2626;
+      --red-dark: #b91c1c;
+      --red-bright: #FF0000;
+      --bg: #fef2f2;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #fecaca;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+    header {
+      background: linear-gradient(135deg, var(--red-bright), var(--red-dark));
+      color: #fff;
+      padding: 22px 16px 26px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+      user-select: none;
+    }
+    header h1 { font-size: 1.65rem; font-weight: 800; letter-spacing: 0.3px; cursor: pointer; }
+    header p { font-size: 0.92rem; opacity: 0.95; margin-top: 6px; line-height: 1.35; }
+    .badge {
+      display: inline-block;
+      margin-top: 10px;
+      background: #ffffff;
+      color: var(--red-dark);
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+
+    .container { max-width: 560px; margin: -14px auto 0; padding: 0 12px; }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+    }
+    .q-title { font-size: 1.02rem; font-weight: 700; color: var(--text); margin-bottom: 12px; line-height: 1.35; }
+    .q-num {
+      display: inline-block;
+      background: var(--red);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      font-size: 0.94rem;
+      line-height: 1.35;
+    }
+    .opt:has(input:checked) { border-color: var(--red); background: #fef2f2; font-weight: 600; }
+    .opt input { margin-top: 3px; accent-color: var(--red); width: 18px; height: 18px; flex-shrink: 0; }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    textarea:focus, input[type="text"]:focus { border-color: var(--red); }
+
+    .btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      display: inline-block;
+      text-decoration: none;
+    }
+    .btn-red { background: var(--red); color: #fff; box-shadow: 0 4px 12px rgba(220,38,38,0.3); }
+    .btn-red:hover { background: var(--red-dark); }
+    .btn-green { background: #16a34a; color: #fff; margin-top: 10px; }
+    .btn-outline { background: #fff; color: var(--red-dark); border: 2px solid var(--red); margin-top: 10px; }
+
+    .hidden { display: none !important; }
+    .thanks-icon { font-size: 3rem; text-align: center; margin-bottom: 8px; }
+    .center { text-align: center; }
+
+    /* Admin Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 1000;
+    }
+    .modal {
+      background: #fff; border-radius: 16px; max-width: 600px; width: 100%;
+      max-height: 88vh; overflow-y: auto; padding: 20px;
+      border: 2px solid var(--red);
+    }
+    .stat-box {
+      background: #fef2f2; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; margin-bottom: 10px;
+    }
+    .entry {
+      border-bottom: 1px solid #e5e7eb; padding: 10px 0; font-size: 0.88rem; line-height: 1.4;
+    }
+    .status-msg { text-align: center; color: var(--red-dark); font-size: 0.9rem; font-weight: 600; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 id="brandHeader" title="Double-tap for Admin">Bhaskar Food</h1>
+    <p>Marine Lines / Marine Drive Beach Food Delivery Survey<br>Help us serve your exact favorites!</p>
+    <div class="badge">Exact Shop Price (MRP) + ₹30 Flat Delivery</div>
+  </header>
+
+  <main class="container">
+    <!-- Survey Form -->
+    <form id="surveyForm">
+      <!-- Q1 -->
+      <div class="card">
+        <div class="q-title"><span class="q-num">Q1</span>Would you order food &amp; drinks delivered to your spot on the beach at <strong>Exact Shop Price (MRP) + a flat ₹30 delivery charge</strong> (with zero hidden app fees or menu markups)?</div>
+        <label class="opt"><input type="radio" name="pricing" value="Yes, definitely! Cheaper than Swiggy/Zomato" required> Yes, definitely! That’s cheaper than Swiggy/Zomato.</label>
+        <label class="opt"><input type="radio" name="pricing" value="Maybe, depending on minimum order value"> Maybe, depending on the minimum order value.</label>
+        <label class="opt"><input type="radio" name="pricing" value="No, I prefer buying from nearby stalls"> No, I prefer buying directly from nearby stalls.</label>
+      </div>
+
+      <!-- Q2 -->
+      <div class="card">
+        <div class="q-title"><span class="q-num">Q2</span>If we charge MRP + ₹30 flat delivery, what minimum order amount feels fair?</div>
+        <label class="opt"><input type="radio" name="minOrder" value="No minimum order" required> No minimum order</label>
+        <label class="opt"><input type="radio" name="minOrder" value="₹100 – ₹150"> ₹100 – ₹150</label>
+        <label class="opt"><input type="radio" name="minOrder" value="₹200+"> ₹200+</label>
+      </div>
+
+      <!-- Q3 -->
+      <div class="card">
+        <div class="q-title"><span class="q-num">Q3</span>What do you usually crave while sitting at Marine Drive / Marine Lines? (Select all that apply)</div>
+        <label class="opt"><input type="checkbox" name="items" value="Cold Drinks & Hydration (water, soft drinks, juices, chaas, coconut water)"> Cold Drinks &amp; Hydration (water, soft drinks, juices, chaas, coconut water)</label>
+        <label class="opt"><input type="checkbox" name="items" value="Mumbai Beach Snacks (bhel puri, sev puri, pav bhaji, vada pav, corn)"> Mumbai Beach Snacks (bhel puri, sev puri, pav bhaji, vada pav, corn)</label>
+        <label class="opt"><input type="checkbox" name="items" value="Hot Beverages (cutting chai, filter coffee)"> Hot Beverages (cutting chai, filter coffee)</label>
+        <label class="opt"><input type="checkbox" name="items" value="Filling Meals (idli, vada, dosa, rolls, sandwiches, lemon rice)"> Filling Meals (idli, vada, dosa, rolls, sandwiches, lemon rice)</label>
+        <label class="opt"><input type="checkbox" name="items" value="Sweets / Ice Cream (packaged ice creams, chocolates)"> Sweets / Ice Cream (packaged ice creams, chocolates)</label>
+      </div>
+
+      <!-- Q4 -->
+      <div class="card">
+        <div class="q-title"><span class="q-num">Q4</span>How comfortable are you sharing your live GPS pin or nearest landmark (e.g., Princess Street flyover, Marine Lines station exit, Gymkhana) for the rider to find you?</div>
+        <label class="opt"><input type="radio" name="gps" value="Very comfortable" required> Very comfortable (easier than walking back to a shop)</label>
+        <label class="opt"><input type="radio" name="gps" value="Prefer fixed pickup point"> I prefer meeting at a fixed pickup point on the promenade</label>
+      </div>
+
+      <!-- Q5 -->
+      <div class="card">
+        <div class="q-title"><span class="q-num">Q5</span>When do you most often feel like ordering here?</div>
+        <label class="opt"><input type="radio" name="orderTime" value="Evening sunset (5:00 PM – 8:00 PM)" required> Evening sunset (5:00 PM – 8:00 PM)</label>
+        <label class="opt"><input type="radio" name="orderTime" value="Late night hangout (8:00 PM – 11:30 PM)"> Late night hangout (8:00 PM – 11:30 PM)</label>
+        <label class="opt"><input type="radio" name="orderTime" value="Early morning walk (6:00 AM – 9:30 AM)"> Early morning walk (6:00 AM – 9:30 AM)</label>
+      </div>
+
+      <!-- Q6 -->
+      <div class="card">
+        <div class="q-title"><span class="q-num">Q6</span>Name one item you wish you could get delivered at Marine Drive right now: <span style="font-weight:400;color:var(--muted);">(Optional)</span></div>
+        <textarea name="wishItem" rows="2" placeholder="e.g., Masala chai, Lemon rice, Cold coffee..."></textarea>
+      </div>
+
+      <button type="submit" id="submitBtn" class="btn btn-red">Submit Survey</button>
+      <div id="statusMsg" class="status-msg"></div>
+    </form>
+
+    <!-- Thank You Card -->
+    <div id="thankYouCard" class="card center hidden">
+      <div class="thanks-icon">🙏</div>
+      <h2 style="color:var(--red-dark);margin-bottom:8px;">Thank You for Your Feedback!</h2>
+      <p style="color:var(--muted);font-size:0.95rem;margin-bottom:16px;">Your response has been saved successfully. Ready to order fresh food &amp; drinks right now?</p>
+      <a href="https://bhaskar28051975-ctrl.github.io/bhaskar-food-customer/index.html" target="_blank" class="btn btn-red">Order Items Now 🍔</a>
+      <button type="button" onclick="resetSurvey()" class="btn btn-outline">Submit Another Response</button>
+    </div>
+  </main>
+
+  <!-- Admin Results Modal -->
+  <div id="adminModal" class="modal-bg hidden">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="color:var(--red-dark);">Admin – Live Survey Results</h2>
+        <button onclick="closeAdmin()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">✖</button>
+      </div>
+      <div id="adminStats"></div>
+      <h3 style="margin:14px 0 6px;font-size:1rem;">Recent Responses</h3>
+      <div id="adminList"></div>
+    </div>
+  </div>
+
+  <script>
+    // Your Firebase Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyD4kfG8GBuKU0xIkYP0FRizb4ghivDna08",
+      authDomain: "survey-mrp-30rupees.firebaseapp.com",
+      databaseURL: "https://survey-mrp-30rupees-default-rtdb.firebaseio.com",
+      projectId: "survey-mrp-30rupees",
+      storageBucket: "survey-mrp-30rupees.firebasestorage.app",
+      messagingSenderId: "118410246329",
+      appId: "1:118410246329:web:06730b19fdef6d957e4368",
+      measurementId: "G-1YKEM8KSNF"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const surveysRef = db.ref('surveys');
+
+    const form = document.getElementById('surveyForm');
+    const thankYouCard = document.getElementById('thankYouCard');
+    const statusMsg = document.getElementById('statusMsg');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      statusMsg.textContent = 'Saving your response...';
+      submitBtn.disabled = true;
+
+      const formData = new FormData(form);
+      const items = formData.getAll('items');
+
+      const entry = {
+        pricing: formData.get('pricing') || '',
+        minOrder: formData.get('minOrder') || '',
+        items: items.length ? items : ['None selected'],
+        gps: formData.get('gps') || '',
+        orderTime: formData.get('orderTime') || '',
+        wishItem: (formData.get('wishItem') || '').trim(),
+        timestamp: new Date().toISOString()
+      };
+
+      try {
+        await surveysRef.push(entry);
+        form.classList.add('hidden');
+        thankYouCard.classList.remove('hidden');
+        statusMsg.textContent = '';
+      } catch (err) {
+        statusMsg.textContent = 'Error saving response. Please check your internet or Firebase rules.';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    function resetSurvey() {
+      form.reset();
+      thankYouCard.classList.add('hidden');
+      form.classList.remove('hidden');
+    }
+
+    // Hidden Admin Access: Double-tap "Bhaskar Food" header, PIN 1234
+    const ADMIN_PIN = '1234';
+    document.getElementById('brandHeader').addEventListener('dblclick', () => {
+      const pin = prompt('Enter Admin PIN:');
+      if (pin === ADMIN_PIN) openAdmin();
+      else if (pin !== null) alert('Incorrect PIN');
+    });
+
+    function openAdmin() {
+      document.getElementById('adminModal').classList.remove('hidden');
+      surveysRef.once('value', (snap) => {
+        const data = snap.val() || {};
+        const entries = Object.values(data).reverse();
+        const total = entries.length;
+
+        let yesCount = 0;
+        entries.forEach(r => {
+          if ((r.pricing || '').startsWith('Yes')) yesCount++;
+        });
+
+        document.getElementById('adminStats').innerHTML = `
+          <div class="stat-box">
+            <strong>Total Responses:</strong> ${total}<br>
+            <strong>Said "Yes" to MRP + ₹30:</strong> ${yesCount} (${total ? Math.round((yesCount/total)*100) : 0}%)
+          </div>
+        `;
+
+        const listEl = document.getElementById('adminList');
+        if (!total) {
+          listEl.innerHTML = '<p style="color:#6b7280;">No responses yet.</p>';
+          return;
+        }
+        listEl.innerHTML = entries.map(r => `
+          <div class="entry">
+            <strong>Pricing:</strong> ${r.pricing}<br>
+            <strong>Min Order:</strong> ${r.minOrder} | <strong>Time:</strong> ${r.orderTime}<br>
+            <strong>GPS:</strong> ${r.gps}<br>
+            <strong>Items:</strong> ${(r.items || []).join(', ')}<br>
+            ${r.wishItem ? `<strong>Wish Item:</strong> ${r.wishItem}<br>` : ''}
+            <span style="color:#6b7280;font-size:0.78rem;">${new Date(r.timestamp).toLocaleString()}</span>
+          </div>
+        `).join('');
+      });
+    }
+
+    function closeAdmin() {
+      document.getElementById('adminModal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
