@@ -80,7 +80,7 @@
     .opt:has(input:checked) { border-color: var(--red); background: #fef2f2; font-weight: 600; }
     .opt input { margin-top: 3px; accent-color: var(--red); width: 18px; height: 18px; flex-shrink: 0; }
 
-    textarea, input[type="text"] {
+    textarea, input[type="text"], input[type="tel"] {
       width: 100%;
       padding: 12px;
       border: 1.5px solid #d1d5db;
@@ -88,7 +88,11 @@
       font-size: 0.95rem;
       outline: none;
     }
-    textarea:focus, input[type="text"]:focus { border-color: var(--red); }
+    textarea:focus, input[type="text"]:focus, input[type="tel"]:focus { border-color: var(--red); }
+
+    .field-label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+    .field-group { margin-bottom: 12px; }
+    .field-group:last-child { margin-bottom: 0; }
 
     .btn {
       width: 100%;
@@ -104,7 +108,6 @@
     }
     .btn-red { background: var(--red); color: #fff; box-shadow: 0 4px 12px rgba(220,38,38,0.3); }
     .btn-red:hover { background: var(--red-dark); }
-    .btn-green { background: #16a34a; color: #fff; margin-top: 10px; }
     .btn-outline { background: #fff; color: var(--red-dark); border: 2px solid var(--red); margin-top: 10px; }
 
     .hidden { display: none !important; }
@@ -190,6 +193,19 @@
         <textarea name="wishItem" rows="2" placeholder="e.g., Masala chai, Lemon rice, Cold coffee..."></textarea>
       </div>
 
+      <!-- Customer Details -->
+      <div class="card">
+        <div class="q-title">Your Details <span style="font-weight:400;color:var(--muted);">(Optional)</span></div>
+        <div class="field-group">
+          <label class="field-label" for="customerName">Customer Name</label>
+          <input type="text" id="customerName" name="customerName" placeholder="Enter your name" maxlength="80" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="phone">Phone Number</label>
+          <input type="tel" id="phone" name="phone" placeholder="e.g., 9876543210" maxlength="15" />
+        </div>
+      </div>
+
       <button type="submit" id="submitBtn" class="btn btn-red">Submit Survey</button>
       <div id="statusMsg" class="status-msg"></div>
     </form>
@@ -254,6 +270,8 @@
         gps: formData.get('gps') || '',
         orderTime: formData.get('orderTime') || '',
         wishItem: (formData.get('wishItem') || '').trim(),
+        customerName: (formData.get('customerName') || '').trim(),
+        phone: (formData.get('phone') || '').trim(),
         timestamp: new Date().toISOString()
       };
 
@@ -309,6 +327,7 @@
         }
         listEl.innerHTML = entries.map(r => `
           <div class="entry">
+            ${(r.customerName || r.phone) ? `<strong>Customer:</strong> ${r.customerName || 'N/A'} ${r.phone ? `(${r.phone})` : ''}<br>` : ''}
             <strong>Pricing:</strong> ${r.pricing}<br>
             <strong>Min Order:</strong> ${r.minOrder} | <strong>Time:</strong> ${r.orderTime}<br>
             <strong>GPS:</strong> ${r.gps}<br>
