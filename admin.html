@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bhaskar Food – Survey Admin Dashboard</title>
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --red: #dc2626;
+      --red-dark: #b91c1c;
+      --red-bright: #FF0000;
+      --bg: #fef2f2;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #fecaca;
+      --green: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+    header {
+      background: linear-gradient(135deg, var(--red-bright), var(--red-dark));
+      color: #fff;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+    }
+    header h1 { font-size: 1.45rem; font-weight: 800; }
+    header p { font-size: 0.85rem; opacity: 0.92; margin-top: 4px; }
+
+    .container { max-width: 720px; margin: 14px auto 0; padding: 0 12px; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+
+    /* PIN Lock Screen */
+    .pin-card { max-width: 360px; margin: 40px auto; text-align: center; }
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+    input[type="password"]:focus, input[type="text"]:focus { border-color: var(--red); }
+
+    .btn {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover { background: var(--red-dark); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-outline { background: #fff; color: var(--red-dark); border: 1.5px solid var(--red); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-block { width: 100%; margin-top: 12px; padding: 13px; font-size: 1rem; }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-tile {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.6rem; font-weight: 800; color: var(--red-dark); }
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    /* Breakdown Bars */
+    .bar-row { margin-bottom: 10px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 3px; }
+    .bar-track { background: #fee2e2; border-radius: 999px; height: 9px; overflow: hidden; }
+    .bar-fill { background: var(--red); height: 100%; border-radius: 999px; }
+
+    /* Toolbar */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .toolbar input[type="text"] { flex: 1; min-width: 180px; padding: 9px 12px; font-size: 0.9rem; }
+
+    /* Response Entries */
+    .entry-card {
+      border: 1px solid #f3f4f6;
+      border-left: 4px solid var(--red);
+      background: #fff;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .entry-name { font-weight: 800; font-size: 0.95rem; color: var(--text); }
+    .entry-time { font-size: 0.75rem; color: var(--muted); }
+    .badge-yes {
+      display: inline-block; background: #dcfce7; color: #166534;
+      font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .badge-maybe {
+      display: inline-block; background: #fef9c3; color: #854d0e;
+      font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .badge-no {
+      display: inline-block; background: #fee2e2; color: #991b1b;
+      font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+    .err { color: var(--red-dark); font-size: 0.86rem; font-weight: 600; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Bhaskar Food – Survey Admin</h1>
+    <p>Marine Lines / Marine Drive Beach (MRP + ₹30 Delivery)</p>
+  </header>
+
+  <main class="container">
+    <!-- PIN Login -->
+    <div id="loginBox" class="card pin-card">
+      <h2 style="color:var(--red-dark);margin-bottom:6px;">Admin Access</h2>
+      <p style="font-size:0.86rem;color:var(--muted);margin-bottom:14px;">Enter your 4-digit PIN to view live survey responses.</p>
+      <input type="password" id="pinInput" placeholder="Enter PIN (e.g., 1234)" inputmode="numeric" maxlength="10" />
+      <button type="button" id="loginBtn" class="btn btn-red btn-block">Unlock Dashboard</button>
+      <div id="loginErr" class="err"></div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="stat-val" id="statTotal">0</div>
+          <div class="stat-lbl">Total Responses</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statYes">0%</div>
+          <div class="stat-lbl">Said "Yes" to MRP+₹30</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statContacts">0</div>
+          <div class="stat-lbl">With Phone Numbers</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" id="statTopTime">—</div>
+          <div class="stat-lbl">Peak Order Time</div>
+        </div>
+      </div>
+
+      <!-- Summary Breakdown -->
+      <div class="card">
+        <h3 style="font-size:1rem;margin-bottom:10px;color:var(--red-dark);">Top Requested Categories</h3>
+        <div id="itemsBreakdown"><p style="color:var(--muted);font-size:0.85rem;">Loading...</p></div>
+      </div>
+
+      <!-- Search & Export -->
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Search by name, phone, or wish item..." />
+        <button type="button" id="exportBtn" class="btn btn-green">⬇ Export CSV</button>
+        <button type="button" id="refreshBtn" class="btn btn-outline">↻ Refresh</button>
+      </div>
+
+      <!-- Entries List -->
+      <div id="entriesList"></div>
+    </div>
+  </main>
+
+  <script>
+    const ADMIN_PIN = '1234';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD4kfG8GBuKU0xIkYP0FRizb4ghivDna08",
+      authDomain: "survey-mrp-30rupees.firebaseapp.com",
+      databaseURL: "https://survey-mrp-30rupees-default-rtdb.firebaseio.com",
+      projectId: "survey-mrp-30rupees",
+      storageBucket: "survey-mrp-30rupees.firebasestorage.app",
+      messagingSenderId: "118410246329",
+      appId: "1:118410246329:web:06730b19fdef6d957e4368",
+      measurementId: "G-1YKEM8KSNF"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const surveysRef = firebase.database().ref('surveys');
+
+    let allEntries = [];
+
+    // Login handler
+    function checkPin() {
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === ADMIN_PIN) {
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        loadData();
+      } else {
+        document.getElementById('loginErr').textContent = 'Incorrect PIN. Please try again.';
+      }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', checkPin);
+    document.getElementById('pinInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkPin();
+    });
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    document.getElementById('searchInput').addEventListener('input', renderEntries);
+    document.getElementById('exportBtn').addEventListener('click', exportCSV);
+
+    function loadData() {
+      document.getElementById('entriesList').innerHTML = '<p style="text-align:center;color:#6b7280;padding:16px;">Loading live responses...</p>';
+      surveysRef.on('value', (snap) => {
+        const data = snap.val() || {};
+        allEntries = Object.entries(data).map(([id, val]) => ({ id, ...val })).reverse();
+        updateStats();
+        renderEntries();
+      }, (err) => {
+        document.getElementById('entriesList').innerHTML = `<p class="err">Error loading data: ${err.message}</p>`;
+      });
+    }
+
+    function updateStats() {
+      const total = allEntries.length;
+      let yesCount = 0;
+      let contactCount = 0;
+      const timeCounts = {};
+      const itemCounts = {};
+
+      allEntries.forEach(r => {
+        if ((r.pricing || '').startsWith('Yes')) yesCount++;
+        if ((r.phone || '').trim()) contactCount++;
+
+        const t = (r.orderTime || '').split('(')[0].trim();
+        if (t) timeCounts[t] = (timeCounts[t] || 0) + 1;
+
+        (r.items || []).forEach(it => {
+          const shortName = it.split('(')[0].trim();
+          if (shortName && shortName !== 'None selected') {
+            itemCounts[shortName] = (itemCounts[shortName] || 0) + 1;
+          }
+        });
+      });
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statYes').textContent = total ? `${Math.round((yesCount / total) * 100)}%` : '0%';
+      document.getElementById('statContacts').textContent = contactCount;
+
+      const topTime = Object.entries(timeCounts).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById('statTopTime').textContent = topTime ? topTime[0].split(' ')[0] : '—';
+
+      const sortedItems = Object.entries(itemCounts).sort((a, b) => b[1] - a[1]);
+      const breakdownEl = document.getElementById('itemsBreakdown');
+      if (!sortedItems.length) {
+        breakdownEl.innerHTML = '<p style="color:#6b7280;font-size:0.85rem;">No item selections yet.</p>';
+      } else {
+        breakdownEl.innerHTML = sortedItems.map(([name, count]) => {
+          const pct = total ? Math.round((count / total) * 100) : 0;
+          return `
+            <div class="bar-row">
+              <div class="bar-label"><span>${escapeHtml(name)}</span><span>${count} (${pct}%)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderEntries() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = allEntries.filter(r => {
+        if (!q) return true;
+        return (
+          (r.customerName || '').toLowerCase().includes(q) ||
+          (r.phone || '').toLowerCase().includes(q) ||
+          (r.wishItem || '').toLowerCase().includes(q) ||
+          (r.pricing || '').toLowerCase().includes(q)
+        );
+      });
+
+      const listEl = document.getElementById('entriesList');
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="card" style="text-align:center;color:#6b7280;">No matching survey responses found.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const p = r.pricing || '';
+        const badgeClass = p.startsWith('Yes') ? 'badge-yes' : (p.startsWith('Maybe') ? 'badge-maybe' : 'badge-no');
+        const cleanPhone = (r.phone || '').replace(/\D/g, '');
+        const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+
+        return `
+          <div class="entry-card">
+            <div class="entry-top">
+              <div>
+                <div class="entry-name">${escapeHtml(r.customerName || 'Anonymous Visitor')}</div>
+                <div class="entry-time">${r.timestamp ? new Date(r.timestamp).toLocaleString() : ''}</div>
+              </div>
+              <span class="${badgeClass}">${escapeHtml(p.split('.')[0] || '—')}</span>
+            </div>
+            <div><strong>Min Order:</strong> ${escapeHtml(r.minOrder || '—')} &nbsp;|&nbsp; <strong>Time:</strong> ${escapeHtml(r.orderTime || '—')}</div>
+            <div><strong>GPS Delivery:</strong> ${escapeHtml(r.gps || '—')}</div>
+            <div><strong>Cravings:</strong> ${escapeHtml((r.items || []).join(', '))}</div>
+            ${r.wishItem ? `<div><strong>Wish Item:</strong> ${escapeHtml(r.wishItem)}</div>` : ''}
+            ${r.phone ? `
+              <div class="actions">
+                <a class="btn btn-outline btn-sm" href="tel:${escapeHtml(cleanPhone)}">📞 ${escapeHtml(r.phone)}</a>
+                <a class="btn btn-green btn-sm" target="_blank" href="https://wa.me/${waPhone}?text=${encodeURIComponent('Hi ' + (r.customerName || '') + ', thank you for completing the Bhaskar Food Marine Lines Beach survey!')}">💬 WhatsApp</a>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportCSV() {
+      if (!allEntries.length) {
+        alert('No responses to export yet.');
+        return;
+      }
+      const headers = ['Timestamp', 'Customer Name', 'Phone', 'Pricing (MRP+30)', 'Min Order', 'Order Time', 'GPS Comfort', 'Cravings', 'Wish Item'];
+      const rows = allEntries.map(r => [
+        r.timestamp || '',
+        r.customerName || '',
+        r.phone || '',
+        r.pricing || '',
+        r.minOrder || '',
+        r.orderTime || '',
+        r.gps || '',
+        (r.items || []).join(' | '),
+        r.wishItem || ''
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bhaskar-food-survey-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+  </script>
+</body>
+</html>
